@@ -228,7 +228,7 @@ html.crt body, html.crt .term, html.crt .overlay { text-shadow: 0 0 0.45em color
     <div class="body">
       <p>I like knowing how things work under the hood, and most of my projects start as a question I couldn't stop thinking about. How does a web server handle a thousand connections without a thousand threads? That became <a href="#hearth">hearth(8)</a>. What happens when a machine dies halfway through a job? That became <a href="#flowd">flowd(8)</a>. Why is the loudest error in an outage so rarely the cause? That became <a href="#logsleuth">logsleuth(1)</a>. I wanted to know how Redis and malloc actually work, so I wrote <a href="#redislite">redislite(8)</a> and <a href="#dumalloc">dumalloc(3)</a>.</p>
       <p>Lately the question is how you trust an LLM agent. <a href="#evalkit">evalkit(1)</a> scores agent runs and fails CI when they get worse. <a href="#procureagent">procureagent(8)</a> and <a href="#research-crew">research-crew(8)</a> let the model reason and write while plain code checks it: policy decisions in one, citations in the other.</p>
-      <p>I also want to build open source that's useful to people. <a href="#ember">ember(1)</a> puts Wikipedia and an AI model on a laptop, so someone in a remote area with bad or no internet can still look things up and ask questions, completely offline. I also send patches to GNOME, including GLib, the core library under nearly every GNOME app.</p>
+      <p>I also want to build open source that's useful to people. <a href="#ember">ember(1)</a> puts Wikipedia and an AI model on a laptop, so someone in a remote area with bad or no internet can still look things up and ask questions, completely offline. I also send patches to GNOME, including GLib, the core library under nearly every GNOME app. I use Linux with the GNOME desktop every day, which is why I contribute to GNOME.</p>
     </div>
   </section>
 
@@ -264,6 +264,16 @@ html.crt body, html.crt .term, html.crt .overlay { text-shadow: 0 0 0.45em color
   <section class="sec" id="projects">
     <h2>PROJECTS</h2>
     <div class="body">
+      <article class="proj" id="blast-radius">
+        <div class="proj-head"><span class="name"><b>blast-radius</b>(1)</span><span class="what">CI test selection</span></div>
+        <p>Built for The Buildathon (RWX track). Picks which tests a code change can break, using coverage maps and syntax trees. Placed 30th of 437 teams, with zero missed failing tests.</p>
+        <p class="meta"><span>Python · Docker</span><a href="https://github.com/depuc8/RWX-buildathon" target="_blank" rel="noopener">github.com/depuc8/RWX-buildathon</a></p>
+      </article>
+      <article class="proj" id="shopping-sessions">
+        <div class="proj-head"><span class="name"><b>shopping-sessions</b>(1)</span><span class="what">Rust data pipeline</span></div>
+        <p>Built for The Buildathon (Databricks track). Turns about 20 million dirty events into two exact Parquet tables in 0.87 s, about 194x faster than the PySpark starter. Placed 78th of 396 teams.</p>
+        <p class="meta"><span>Rust · AVX2</span><a href="https://github.com/depuc8/databricks-ps-buildathon" target="_blank" rel="noopener">github.com/depuc8/databricks-ps-buildathon</a></p>
+      </article>
       <article class="proj" id="flowd">
         <div class="proj-head"><span class="name"><b>flowd</b>(8)</span><span class="what">distributed workflow scheduler</span></div>
         <p>Runs DAGs of tasks across any number of worker processes that coordinate only through conditional writes to DynamoDB. Workers can crash at any moment: expired leases are reclaimed by the survivors, and fencing makes sure at most one result is ever committed per task.</p>
@@ -322,6 +332,8 @@ html.crt body, html.crt .term, html.crt .overlay { text-shadow: 0 0 0.45em color
     <div class="body">
       <p>Merged into GNOME, as <a href="https://gitlab.gnome.org/depuc8" target="_blank" rel="noopener">depuc8</a> on gitlab.gnome.org:</p>
       <dl class="contrib">
+        <dt>epiphany</dt><dd>Opening an .xpi extension file asks for confirmation before installing it, and shows a toast when the install succeeds. Fixes #2990. <a href="https://gitlab.gnome.org/GNOME/epiphany/-/merge_requests/2295" target="_blank" rel="noopener">!2295</a></dd>
+        <dt>epiphany</dt><dd>Bookmarks can be edited or removed from search results, by allowing edit mode while searching. Fixes #2916. <a href="https://gitlab.gnome.org/GNOME/epiphany/-/merge_requests/2271" target="_blank" rel="noopener">!2271</a></dd>
         <dt>epiphany</dt><dd>Saving a web app keeps the quoting of its URL in the .desktop Exec line, parsed with g_shell_parse_argv(), and leaves unchanged apps alone. <a href="https://gitlab.gnome.org/GNOME/epiphany/-/merge_requests/2260" target="_blank" rel="noopener">!2260</a></dd>
         <dt>glib</dt><dd>GObject now warns with g_critical() when a property sets both G_PARAM_CONSTRUCT and G_PARAM_CONSTRUCT_ONLY. <a href="https://gitlab.gnome.org/GNOME/glib/-/merge_requests/5079" target="_blank" rel="noopener">!5079</a></dd>
         <dt>gnome-logs</dt><dd>Exported logs are written oldest first. <a href="https://gitlab.gnome.org/GNOME/gnome-logs/-/merge_requests/86" target="_blank" rel="noopener">!86</a></dd>
