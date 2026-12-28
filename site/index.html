@@ -410,6 +410,13 @@ html.crt body, html.crt .term, html.crt .overlay { text-shadow: 0 0 0.45em color
     </div>
   </section>
 
+  <section class="sec" id="reporting-bugs">
+    <h2>REPORTING BUGS</h2>
+    <div class="body">
+      <p>Report bugs, typos and broken links with <a href="mailto:koripallipraveendeepak@gmail.com" data-compose="bug report"><span class="rainbow">mail(1)</span></a>, or press <b>m</b>. Feature requests are welcome. Internship offers are triaged first.</p>
+    </div>
+  </section>
+
   <section class="sec" id="author">
     <h2>AUTHOR</h2>
     <div class="body">
@@ -514,6 +521,7 @@ The page you asked for does not exist.</pre>
     <p id="compose-title"><b>NEW MESSAGE</b></p>
     <div class="hdrs">
       <span class="k">To:</span><span class="to">depuc &lt;koripallipraveendeepak@gmail.com&gt;</span>
+      <span class="k" id="mail-subj-k" hidden>Subject:</span><span class="to" id="mail-subj" hidden></span>
       <label class="k" for="mail-from">From:</label><input id="mail-from" name="email" type="email" autocomplete="email" placeholder="you@example.com" spellcheck="false" autocapitalize="off" required>
     </div>
     <textarea id="mail-body" name="message" rows="8" maxlength="5000" placeholder="Type your message." aria-label="Message" required></textarea>
@@ -632,10 +640,16 @@ The page you asked for does not exist.</pre>
   const MAIL_HINT = 'Ctrl+Enter sends. Esc cancels.';
   const compose = $('#compose'), mailForm = $('#mailform'), mailFrom = $('#mail-from'), mailBody = $('#mail-body'),
     mailStatus = $('#mail-status'), mailSend = $('#mail-send');
-  let composeReturn = null, sending = false;
+  const mailSubj = $('#mail-subj'), mailSubjK = $('#mail-subj-k');
+  let composeReturn = null, sending = false, mailSubject = '';
   function mailSay(text, err) { mailStatus.textContent = text; mailStatus.classList.toggle('err', !!err); }
-  function openCompose() {
+  // openCompose('bug report') adds a Subject: line; everything else opens a plain message
+  function openCompose(subject) {
     composeReturn = document.activeElement;
+    mailSubject = typeof subject === 'string' ? subject : '';
+    mailSubj.textContent = mailSubject;
+    mailSubj.hidden = mailSubjK.hidden = !mailSubject;
+    mailBody.placeholder = mailSubject === 'bug report' ? 'What broke, and what did you expect instead?' : 'Type your message.';
     if (!sending) mailSay(MAIL_HINT);
     compose.hidden = false;
     (mailFrom.value ? mailBody : mailFrom).focus();
@@ -651,7 +665,7 @@ The page you asked for does not exist.</pre>
   const mailHash = () => { if (/^#(mail|write)$/i.test(location.hash) && compose.hidden) openCompose(); };
   addEventListener('hashchange', mailHash);
   mailHash();
-  document.querySelectorAll('[data-compose]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); openCompose(); }));
+  document.querySelectorAll('[data-compose]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); openCompose(a.dataset.compose); }));
   mailForm.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
     if (e.ctrlKey || e.metaKey) { e.preventDefault(); mailForm.requestSubmit(); }
@@ -663,7 +677,7 @@ The page you asked for does not exist.</pre>
     const from = mailFrom.value.trim(), body = mailBody.value.trim();
     if (!from || !mailFrom.checkValidity()) { mailSay('mail: From: needs an address I can reply to', true); mailFrom.focus(); return; }
     if (!body) { mailSay('mail: empty message, not sent', true); mailBody.focus(); return; }
-    const subject = 'depuc(1): message from ' + from;
+    const subject = 'depuc(1): ' + (mailSubject || 'message') + ' from ' + from;
     if (!WEB3FORMS_KEY) { mailSay('mail: sending is not set up yet (WEB3FORMS_KEY is empty)', true); return; }
     sending = true; mailSend.disabled = true; mailSay('sending...');
     try {
@@ -888,12 +902,12 @@ The page you asked for does not exist.</pre>
     contributions: { msg: "It looks like you found the GLib patches. Those got past GLib's reviewers. Just saying." },
     activity: { msg: ACTIVITY.total + ' contributions. Would you like me to count them again?', act: () => sayClip("1, 2, 3, 4... I'll get back to you.") },
     history: { msg: "It looks like you're reading someone's backstory. Don't worry, it's three paragraphs." },
-    end: { msg: 'It looks like you reached the end. Most people never read this far.' },
+    end: { msg: 'It looks like you reached the end. Most people never read this far. Would you like to write to depuc?', act: () => openCompose() },
     mash: { msg: "It looks like you're having trouble. Have you tried pressing ?" },
   };
   const SECTION_TIP = {
     name: 'top', synopsis: 'top', description: 'top', environment: 'environment', options: 'options',
-    projects: 'projects', contributions: 'contributions', activity: 'activity', history: 'history', bugs: 'end', author: 'end', 'see-also': 'end',
+    projects: 'projects', contributions: 'contributions', activity: 'activity', history: 'history', bugs: 'end', 'reporting-bugs': 'end', author: 'end', 'see-also': 'end',
   };
   function currentTip() {
     let id = 'name';
@@ -918,6 +932,18 @@ The page you asked for does not exist.</pre>
     hideClip();
   });
   setTimeout(() => { if (!clipNever && !clipShown && help.hidden && segv.hidden && compose.hidden) showClip(); }, 8000);
+  // the first time someone scrolls to (END), clipd offers to open mail(1)
+  let endTimer = 0, endTipped = false;
+  const atPageEnd = () => innerHeight + scrollY >= root.scrollHeight - 2;
+  addEventListener('scroll', () => {
+    if (endTipped || endTimer || clipNever || !atPageEnd()) return;
+    endTimer = setTimeout(() => {
+      endTimer = 0;
+      if (!atPageEnd() || !clip.hidden || !help.hidden || !segv.hidden || !compose.hidden || !form.hidden) return;
+      endTipped = true;
+      showClip(TIPS.end);
+    }, 1200);
+  }, { passive: true });
   if (!reduce) {
     setInterval(() => {
       if (clip.hidden) return;
