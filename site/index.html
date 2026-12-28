@@ -155,6 +155,8 @@ html.crt .rainbow { text-shadow: none; }
 #prompt label { color: var(--bright); }
 #cmd { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--bright); font: inherit; caret-color: var(--bright); padding: 0.2rem 0; }
 #cmd:focus { outline: none; }
+#out .run { all: unset; cursor: pointer; color: var(--bright); text-decoration: underline; text-decoration-color: var(--dim); text-underline-offset: 3px; }
+#out .run:hover, #out .run:focus-visible { background: var(--fg); color: var(--bg); text-decoration: none; }
 
 /* overlays: help screen and the 404 segfault */
 .overlay {
@@ -710,7 +712,9 @@ The page you asked for does not exist.</pre>
   function print(cmd, text, link) {
     if (out.hidden) out.textContent = '';
     if (out.textContent) out.append('\n\n');
-    out.append(':' + cmd + (text ? '\n' + text : ''));
+    out.append(':' + cmd);
+    if (text instanceof Node) out.append('\n', text);
+    else if (text) out.append('\n' + text);
     if (link) {
       const a = document.createElement('a');
       a.href = link; a.target = '_blank'; a.rel = 'noopener';
@@ -722,6 +726,32 @@ The page you asked for does not exist.</pre>
   }
 
   const names = projects.map((p) => p.id);
+
+  // command names in the output are buttons: a click runs the command,
+  // or, for one that needs an argument, starts typing it on the command line
+  function cmdButton(label, line, typeOnly) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'run'; b.textContent = label;
+    b.title = (typeOnly ? 'type :' : 'run :') + line.trim();
+    b.addEventListener('click', () => {
+      if (typeOnly) { openPrompt(line); return; }
+      run(line);
+      if (!form.hidden && document.activeElement === b) input.focus();
+    });
+    return b;
+  }
+  const HELP = [
+    { label: 'ls', desc: 'list projects' },
+    { label: 'man <project>', desc: 'jump to a project', line: 'man ', typeOnly: true },
+    { label: 'cd <project>', desc: 'open its repo', line: 'cd ', typeOnly: true },
+    { label: 'cat about', desc: 'print the description' },
+    { label: 'resume', desc: 'open my resume (PDF)' },
+    { label: 'mail', desc: 'write me a message' },
+    { list: ['whoami', 'uptime', 'date', 'uname', 'neofetch', 'history'] },
+    { label: 'theme [light|dark]', desc: 'switch theme', line: 'theme' },
+    { label: 'clear', desc: 'clear this output' },
+    { label: 'q', desc: 'close the command line' },
+  ];
 
   // cd targets: every project's repo, plus the SEE ALSO links
   const LINKS = {};
@@ -754,24 +784,23 @@ The page you asked for does not exist.</pre>
   };
 
   const commands = {
-    help: () => [
-      'commands:',
-      '  ls                 list projects',
-      '  man <project>      jump to a project',
-      '  cd <project>       open its repo',
-      '  cat about          print the description',
-      '  resume             open my resume (PDF)',
-      '  mail               write me a message',
-      '  whoami, uptime, date, uname, neofetch, history',
-      '  theme [light|dark] switch theme',
-      '  clear              clear this output',
-      '  q                  close the command line',
-      '',
-      'and a few that are not listed.',
-    ].join('\n'),
-    ls: (a) => a.includes('-a')
-      ? Object.keys(LINKS).map((n) => n + '/').join('  ')
-      : names.map((n) => n + '/').join('  '),
+    help: () => {
+      const f = document.createDocumentFragment();
+      f.append('commands:');
+      HELP.forEach(({ label, desc, line, typeOnly, list }) => {
+        f.append('\n  ');
+        if (list) list.forEach((c, i) => f.append(i ? ', ' : '', cmdButton(c, c)));
+        else f.append(cmdButton(label, line || label, typeOnly), ' '.repeat(19 - label.length) + desc);
+      });
+      f.append('\n\nand a few that are not listed.');
+      return f;
+    },
+    ls: (a) => {
+      if (a.includes('-a')) return Object.keys(LINKS).map((n) => n + '/').join('  ');
+      const f = document.createDocumentFragment();
+      names.forEach((n, i) => f.append(i ? '  ' : '', cmdButton(n + '/', 'man ' + n)));
+      return f;
+    },
     man: (a) => {
       if (!a[0]) return "What manual page do you want?\nFor example, try 'man flowd'.";
       const i = names.indexOf(a[0].toLowerCase().replace(/\(\d\)$/, ''));
@@ -875,19 +904,22 @@ The page you asked for does not exist.</pre>
     step();
   }
 
+  function run(line) {
+    hist.push(line); hi = hist.length;
+    const [name, ...args] = line.split(/\s+/);
+    const fn = commands[name] || commands[name.toLowerCase()];
+    const res = fn ? fn(args) : name + ': command not found';
+    if (res === null) return;
+    if (res instanceof Node) print(line, res);
+    else if (typeof res === 'object') print(line, res.text, res.link);
+    else print(line, res);
+  }
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const line = input.value.trim();
     input.value = '';
     if (!line) { closePrompt(); return; }
-    hist.push(line); hi = hist.length;
-    const [name, ...args] = line.split(/\s+/);
-    const fn = commands[name] || commands[name.toLowerCase()];
-    const res = fn ? fn(args) : name + ': command not found';
-    if (res !== null) {
-      if (typeof res === 'object') print(line, res.text, res.link);
-      else print(line, res);
-    }
+    run(line);
   });
 
   // clipd(8): a paperclip daemon that comments on whatever section is on screen
