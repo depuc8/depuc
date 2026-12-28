@@ -30,6 +30,8 @@
   --dim: #777777;
   --rule: #262626;
   --t0: #1a1a1a; --t1: #4d4d4d; --t2: #7f7f7f; --t3: #b0b0b0; --t4: #ececec;
+  /* the only colour on the page, and it always means "write to me" */
+  --rainbow: #ff6b6b, #ffb35c, #f7e463, #6be39a, #5cc8ff, #a58bff, #ff7ac0, #ff6b6b;
   --font-body: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --font-term: "VT323", "IBM Plex Mono", ui-monospace, monospace;
   --indent: 7ch;
@@ -41,12 +43,14 @@
     color-scheme: light;
     --bg: #ffffff; --fg: #2b2b2b; --bright: #000000; --dim: #6b6b6b; --rule: #dddddd;
     --t0: #ececec; --t1: #c2c2c2; --t2: #939393; --t3: #5c5c5c; --t4: #1c1c1c;
+    --rainbow: #d1283f, #c25e00, #8f7a00, #14864d, #0a6fb0, #5b3fc4, #b22d73, #d1283f;
   }
 }
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #ffffff; --fg: #2b2b2b; --bright: #000000; --dim: #6b6b6b; --rule: #dddddd;
   --t0: #ececec; --t1: #c2c2c2; --t2: #939393; --t3: #5c5c5c; --t4: #1c1c1c;
+  --rainbow: #d1283f, #c25e00, #8f7a00, #14864d, #0a6fb0, #5b3fc4, #b22d73, #d1283f;
 }
 
 body {
@@ -125,15 +129,29 @@ p { margin: 0; }
   white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg);
   border-bottom: 1px dashed var(--rule);
 }
-.statusrow { min-height: 2.1rem; display: flex; align-items: center; }
+.statusrow { min-height: 2.1rem; display: flex; align-items: center; gap: 2ch; }
 #status {
-  all: unset; cursor: pointer; display: inline-flex; align-items: center; max-width: 100%;
+  all: unset; cursor: pointer; display: inline-flex; align-items: center; max-width: 100%; min-width: 0;
 }
 #status .rev { background: var(--fg); color: var(--bg); padding-inline: 0.5ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #status:focus-visible { outline: 2px solid var(--bright); outline-offset: 2px; }
 .cursor { display: inline-block; width: 0.55em; height: 1em; background: var(--fg); margin-left: 0.3ch; animation: blink 1.06s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
-#prompt { display: flex; align-items: center; width: 100%; gap: 0.2ch; }
+#prompt { display: flex; align-items: center; flex: 1; min-width: 0; gap: 0.2ch; }
+#write { all: unset; cursor: pointer; flex: none; margin-left: auto; white-space: nowrap; }
+#write:hover .rainbow { animation-duration: 1.2s; }
+#write:focus-visible { outline: 2px solid var(--bright); outline-offset: 2px; }
+
+/* rainbow text, like the shimmer Claude Code shows on max effort */
+.rainbow {
+  background: linear-gradient(90deg, var(--rainbow)) 0 0 / 200% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+  animation: rainbow 3s linear infinite;
+}
+@keyframes rainbow { to { background-position: 200% 0; } }
+html.crt .rainbow { text-shadow: none; }
+@media (forced-colors: active) { .rainbow { background: none; color: inherit; -webkit-text-fill-color: currentColor; } }
 #prompt label { color: var(--bright); }
 #cmd { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--bright); font: inherit; caret-color: var(--bright); padding: 0.2rem 0; }
 #cmd:focus { outline: none; }
@@ -149,6 +167,25 @@ p { margin: 0; }
 .dialog .btn { all: unset; cursor: pointer; color: var(--bright); margin-top: 1rem; display: inline-block; }
 .dialog .btn:hover, .dialog .btn:focus-visible { background: var(--fg); color: var(--bg); }
 .segv .sig { color: var(--bright); font-weight: 600; }
+
+/* mail(1): the compose dialog */
+.dialog.mail { display: flex; flex-direction: column; gap: 0.9rem; }
+.mail .hdrs { display: grid; grid-template-columns: max-content 1fr; column-gap: 2ch; row-gap: 0.35rem; align-items: baseline; }
+.mail .k { color: var(--bright); font-weight: 600; }
+.mail .to { color: var(--dim); min-width: 0; overflow-wrap: anywhere; }
+.mail input, .mail textarea {
+  box-sizing: border-box; width: 100%; min-width: 0; margin: 0; border-radius: 0;
+  background: transparent; color: var(--bright); caret-color: var(--bright); font: inherit;
+}
+.mail input { border: 0; border-bottom: 1px dashed var(--rule); padding: 0.1rem 0; }
+.mail textarea { border: 1px dashed var(--rule); padding: 0.5rem 1ch; min-height: 9em; resize: vertical; }
+.mail input:focus, .mail textarea:focus { outline: none; border-color: var(--fg); border-style: solid; }
+.mail ::placeholder { color: var(--dim); opacity: 1; }
+.mail-status { color: var(--dim); min-height: 1.6em; overflow-wrap: anywhere; }
+.mail-status.err { color: var(--bright); }
+.mail-actions { display: flex; flex-wrap: wrap; gap: 0.2rem 2ch; }
+.mail-actions .btn { margin-top: 0; }
+.dialog .btn:disabled, .dialog .btn:disabled:hover { background: none; color: var(--dim); cursor: wait; }
 
 /* clipd(8), the paperclip daemon */
 .clipd {
@@ -190,7 +227,7 @@ html.crt body, html.crt .term, html.crt .overlay { text-shadow: 0 0 0.45em color
 }
 @media (min-width: 561px) { #status .short { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .cursor, html.crt .scan { animation: none; }
+  .cursor, html.crt .scan, .rainbow { animation: none; }
 }
 </style>
 </head>
@@ -378,6 +415,7 @@ html.crt body, html.crt .term, html.crt .overlay { text-shadow: 0 0 0.45em color
     <div class="body">
       <p>Praveen Deepak Koripalli, aka <b>depuc</b> &lt;<a href="mailto:koripallipraveendeepak@gmail.com">koripallipraveendeepak@gmail.com</a>&gt;</p>
       <dl class="opts">
+        <dt>MESSAGE</dt><dd><a href="mailto:koripallipraveendeepak@gmail.com" data-compose>write me one here</a>, or press : and type mail</dd>
         <dt>RESUME</dt><dd><a href="resume.pdf" target="_blank" rel="noopener">resume.pdf</a></dd>
         <dt>PGP</dt><dd><a href="depuc.asc">D675 E3FE 57DF 2E87 7CDB  CB04 CEF0 7E68 9112 24AC</a></dd>
       </dl>
@@ -408,11 +446,12 @@ html.crt body, html.crt .term, html.crt .overlay { text-shadow: 0 0 0.45em color
     <pre id="out" hidden aria-live="polite"></pre>
     <div class="statusrow">
       <button id="status" type="button" aria-label="Open the command line">
-        <span class="rev"><span class="long">Manual page depuc(1) line <span id="line">1</span>/<span id="total">1</span><span id="end" hidden> (END)</span> (press : for commands, ? for help)</span><span class="short">depuc(1) line <span id="line-s">1</span> · tap for commands</span></span><span class="cursor" aria-hidden="true"></span>
+        <span class="rev"><span class="long">Manual page depuc(1) line <span id="line">1</span>/<span id="total">1</span><span id="end" hidden> (END)</span><span data-drop> (press : for commands, ? for help)</span></span><span class="short">depuc(1) line <span id="line-s">1</span><span data-drop> · tap for commands</span></span></span><span class="cursor" aria-hidden="true"></span>
       </button>
       <form id="prompt" hidden autocomplete="off">
         <label for="cmd">:</label><input id="cmd" name="cmd" type="text" spellcheck="false" autocapitalize="off" aria-label="Command">
       </form>
+      <button id="write" type="button" data-compose aria-label="Write me a message" title="Write me a message (m)"><span class="rainbow">[ write to me ]</span></button>
     </div>
   </div>
 </div>
@@ -443,6 +482,7 @@ html.crt body, html.crt .term, html.crt .overlay { text-shadow: 0 0 0.45em color
   j / k     next / previous project
   g / G     top / bottom
   t         switch light / dark
+  m         write me a message
   :         command line (start with help)
   ?         this screen
   Esc       close
@@ -467,6 +507,22 @@ Program received signal SIGSEGV, Segmentation fault.
 The page you asked for does not exist.</pre>
     <button class="btn" type="button" data-close>(gdb) continue</button>
   </div>
+</div>
+
+<div class="overlay" id="compose" hidden role="dialog" aria-modal="true" aria-labelledby="compose-title">
+  <form class="dialog mail" id="mailform" novalidate>
+    <p id="compose-title"><b>NEW MESSAGE</b></p>
+    <div class="hdrs">
+      <span class="k">To:</span><span class="to">depuc &lt;koripallipraveendeepak@gmail.com&gt;</span>
+      <label class="k" for="mail-from">From:</label><input id="mail-from" name="email" type="email" autocomplete="email" placeholder="you@example.com" spellcheck="false" autocapitalize="off" required>
+    </div>
+    <textarea id="mail-body" name="message" rows="8" maxlength="5000" placeholder="Type your message." aria-label="Message" required></textarea>
+    <p class="mail-status" id="mail-status" aria-live="polite"></p>
+    <div class="mail-actions">
+      <button class="btn" type="submit" id="mail-send">[ send ]</button>
+      <button class="btn" type="button" id="mail-cancel">[ cancel ]</button>
+    </div>
+  </form>
 </div>
 
 <script>
@@ -527,6 +583,12 @@ The page you asked for does not exist.</pre>
 
   // less(1)-style line counter
   const lineEl = $('#line'), lineS = $('#line-s'), totalEl = $('#total'), endEl = $('#end');
+  // the status hints give way to [ write to me ] instead of being cut off with an ellipsis
+  const rev = $('#status .rev'), drops = [...rev.querySelectorAll('[data-drop]')];
+  function fitStatus() {
+    drops.forEach((d) => { d.hidden = false; });
+    if (rev.scrollWidth > rev.clientWidth + 1) drops.forEach((d) => { d.hidden = true; });
+  }
   function updateStatus() {
     const lh = parseFloat(getComputedStyle(document.body).lineHeight) || 24;
     const H = root.scrollHeight;
@@ -535,6 +597,7 @@ The page you asked for does not exist.</pre>
     const line = atEnd ? total : Math.min(total, Math.round(scrollY / lh) + 1);
     lineEl.textContent = line; lineS.textContent = line; totalEl.textContent = total;
     endEl.hidden = !atEnd;
+    fitStatus();
   }
   let ticking = false;
   addEventListener('scroll', () => {
@@ -544,6 +607,7 @@ The page you asked for does not exist.</pre>
   }, { passive: true });
   addEventListener('resize', updateStatus);
   updateStatus();
+  if (document.fonts) document.fonts.ready.then(updateStatus);
 
   // theme
   const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : !matchMedia('(prefers-color-scheme: light)').matches;
@@ -561,6 +625,64 @@ The page you asked for does not exist.</pre>
     b.closest('.overlay').hidden = true;
   }));
 
+  // mail(1): write me a message without leaving the page.
+  // Sent through Web3Forms (web3forms.com) to my inbox, with the visitor's address as Reply-To.
+  // The access key is meant to be public, so it is fine to commit.
+  const WEB3FORMS_KEY = '57e12251-d5c2-4204-a610-285dfe98623d';
+  const MAIL_HINT = 'Ctrl+Enter sends. Esc cancels.';
+  const compose = $('#compose'), mailForm = $('#mailform'), mailFrom = $('#mail-from'), mailBody = $('#mail-body'),
+    mailStatus = $('#mail-status'), mailSend = $('#mail-send');
+  let composeReturn = null, sending = false;
+  function mailSay(text, err) { mailStatus.textContent = text; mailStatus.classList.toggle('err', !!err); }
+  function openCompose() {
+    composeReturn = document.activeElement;
+    if (!sending) mailSay(MAIL_HINT);
+    compose.hidden = false;
+    (mailFrom.value ? mailBody : mailFrom).focus();
+  }
+  function closeCompose() {
+    compose.hidden = true;
+    if (/^#(mail|write)$/i.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+    if (composeReturn && composeReturn !== document.body && composeReturn.isConnected) composeReturn.focus();
+    composeReturn = null;
+  }
+  $('#mail-cancel').addEventListener('click', closeCompose);
+  // depuc8.github.io/depuc/#mail opens straight into the dialog, for links from the resume or a README
+  const mailHash = () => { if (/^#(mail|write)$/i.test(location.hash) && compose.hidden) openCompose(); };
+  addEventListener('hashchange', mailHash);
+  mailHash();
+  document.querySelectorAll('[data-compose]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); openCompose(); }));
+  mailForm.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    if (e.ctrlKey || e.metaKey) { e.preventDefault(); mailForm.requestSubmit(); }
+    else if (e.target === mailFrom) { e.preventDefault(); mailBody.focus(); }
+  });
+  mailForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (sending) return;
+    const from = mailFrom.value.trim(), body = mailBody.value.trim();
+    if (!from || !mailFrom.checkValidity()) { mailSay('mail: From: needs an address I can reply to', true); mailFrom.focus(); return; }
+    if (!body) { mailSay('mail: empty message, not sent', true); mailBody.focus(); return; }
+    const subject = 'depuc(1): message from ' + from;
+    if (!WEB3FORMS_KEY) { mailSay('mail: sending is not set up yet (WEB3FORMS_KEY is empty)', true); return; }
+    sending = true; mailSend.disabled = true; mailSay('sending...');
+    try {
+      const r = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ access_key: WEB3FORMS_KEY, subject, from_name: 'depuc(1)', email: from, message: body }),
+      });
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok || !res.success) throw new Error(res.message || 'HTTP ' + r.status);
+      mailBody.value = '';
+      mailSay("Sent. I'll reply to " + from + '.');
+    } catch (err) {
+      mailSay('mail: could not send (' + err.message + '). Your message is still here. Try again, or write to ' + EMAIL, true);
+    } finally {
+      sending = false; mailSend.disabled = false;
+    }
+  });
+
   // command line
   const statusBtn = $('#status'), form = $('#prompt'), input = $('#cmd'), out = $('#out');
   const hist = [];
@@ -569,7 +691,7 @@ The page you asked for does not exist.</pre>
     statusBtn.hidden = true; form.hidden = false; input.value = typeof prefill === 'string' ? prefill : ''; hi = hist.length; input.focus();
   }
   function closePrompt() {
-    form.hidden = true; statusBtn.hidden = false; input.blur();
+    form.hidden = true; statusBtn.hidden = false; input.blur(); fitStatus();
   }
   function print(cmd, text, link) {
     if (out.hidden) out.textContent = '';
@@ -625,7 +747,7 @@ The page you asked for does not exist.</pre>
       '  cd <project>       open its repo',
       '  cat about          print the description',
       '  resume             open my resume (PDF)',
-      '  mail               write to me',
+      '  mail               write me a message',
       '  whoami, uptime, date, uname, neofetch, history',
       '  theme [light|dark] switch theme',
       '  clear              clear this output',
@@ -652,7 +774,7 @@ The page you asked for does not exist.</pre>
     },
     whoami: () => 'depuc',
     resume: () => (openUrl(RESUME), { text: 'opening ', link: RESUME }),
-    mail: () => (openUrl('mailto:' + EMAIL), { text: 'opening ', link: 'mailto:' + EMAIL }),
+    mail: () => { closePrompt(); openCompose(); return null; },
     uptime: () => ' ' + new Date().toTimeString().slice(0, 8) + ' up ' + days + ' days,  1 user,  load average: 0.42, 0.42, 0.42',
     date: () => new Date().toString(),
     uname: (a) => a.includes('-a') ? 'Linux portfolio 2026.11-depuc #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux' : 'Linux',
@@ -704,6 +826,7 @@ The page you asked for does not exist.</pre>
   Object.assign(commands, {
     exit: commands.q, quit: commands.q, vi: commands.vim, nvim: commands.vim, emacs: commands.vim,
     ':wq': commands[':q'], ':q!': commands[':q'], segv: commands['404'],
+    write: commands.mail, mutt: commands.mail,
   });
 
   // type "money" anywhere: the Need for Speed memory hack from HISTORY
@@ -794,7 +917,7 @@ The page you asked for does not exist.</pre>
     try { localStorage.setItem('clipd-never', '1'); } catch (_) {}
     hideClip();
   });
-  setTimeout(() => { if (!clipNever && !clipShown && help.hidden && segv.hidden) showClip(); }, 8000);
+  setTimeout(() => { if (!clipNever && !clipShown && help.hidden && segv.hidden && compose.hidden) showClip(); }, 8000);
   if (!reduce) {
     setInterval(() => {
       if (clip.hidden) return;
@@ -808,9 +931,11 @@ The page you asked for does not exist.</pre>
   let kpos = 0;
   let typed = '';
   let mash = [], mashed = false;
+  let mTimer = 0;
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (!segv.hidden) { if (e.key === 'Escape' || e.key === 'q') { segv.hidden = true; } return; }
+    if (!compose.hidden) { if (e.key === 'Escape') { e.preventDefault(); closeCompose(); } return; }
     if (!help.hidden) {
       if (e.key === 'Escape' || e.key === '?' || e.key === 'q') { e.preventDefault(); help.hidden = true; }
       return;
@@ -821,12 +946,14 @@ The page you asked for does not exist.</pre>
       else if (e.key === 'ArrowDown' && hist.length) { e.preventDefault(); hi = Math.min(hist.length, hi + 1); input.value = hist[hi] || ''; }
       return;
     }
+    // m waits a moment so typing "money" still runs the cash hack instead of opening mail
+    if (mTimer) { clearTimeout(mTimer); mTimer = 0; }
     const k = e.key.toLowerCase();
     kpos = k === KONAMI[kpos] ? kpos + 1 : (k === KONAMI[0] ? 1 : 0);
     if (kpos === KONAMI.length) { kpos = 0; toggleCrt(); }
     typed = (typed + (e.key.length === 1 ? k : '')).slice(-5);
     if (typed === 'money') { typed = ''; cashHack(); }
-    if (e.key.length === 1 && !':?jkgGt'.includes(e.key)) {
+    if (e.key.length === 1 && !':?jkgGtm'.includes(e.key)) {
       const now = Date.now();
       mash = mash.filter((t) => now - t < 1500);
       mash.push(now);
@@ -841,6 +968,7 @@ The page you asked for does not exist.</pre>
       case 'g': scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); break;
       case 'G': scrollTo({ top: root.scrollHeight, behavior: reduce ? 'auto' : 'smooth' }); break;
       case 't': setTheme(isDark() ? 'light' : 'dark'); break;
+      case 'm': mTimer = setTimeout(() => { mTimer = 0; openCompose(); }, 300); break;
       case 'Escape':
         out.hidden = true;
         hideClip();
